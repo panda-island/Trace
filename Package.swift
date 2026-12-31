@@ -299,6 +299,10 @@ let packageProducts: [Product] = appProducts + [
         name: "HevSocks5Tunnel",
         targets: ["HevSocks5Tunnel"]
     ),
+    .library(
+        name: "LimiterHevEngine",
+        targets: ["LimiterHevEngine"]
+    ),
 
     // ═══════════════════════════════════════════════════════
     // Feature Layer - High-level functionality
@@ -449,6 +453,13 @@ let packageTargets: [Target] = quicheBinaryTargets + [
         linkerSettings: [
             .linkedLibrary("pthread")
         ]
+    ),
+
+    .target(
+        name: "LimiterHevEngine",
+        dependencies: ["HevSocks5Tunnel"],
+        path: "Limiter/Engine",
+        publicHeadersPath: "include"
     ),
 
     // ═══════════════════════════════════════════════════════

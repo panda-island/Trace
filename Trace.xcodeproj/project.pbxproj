@@ -52,6 +52,27 @@
 		5FCEECDC2F02AE4500D3CD59 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5FCEECDB2F02AE4500D3CD59 /* NetworkExtension.framework */; };
 		5FCEECE42F02AE4600D3CD59 /* TraceVPN.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5FCEECD92F02AE4500D3CD59 /* TraceVPN.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5FF0AA112F1A000000000001 /* TracePacket in Frameworks */ = {isa = PBXBuildFile; productRef = 5F4B07CD2F149C0000D9933A /* TracePacket */; };
+		7A0B37CE00CAFE550000000F /* TraceLimiterVPN.appex in Embed App Extensions */ = {
+			isa = PBXBuildFile;
+			fileRef = 7A0B37CE00CAFE5500000004;
+			settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); };
+		};
+		7A0B37CE00CAFE5500000010 /* AppIcon.icon in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 5F4B02D32F31783F00DE50A3;
+		};
+		7A0B37CE00CAFE550000001E /* LimiterHevEngine in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 7A0B37CE00CAFE5500000019;
+		};
+		7A0B37CE00CAFE550000001F /* NIOCore in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 7A0B37CE00CAFE550000001A;
+		};
+		7A0B37CE00CAFE5500000020 /* NIOTransportServices in Frameworks */ = {
+			isa = PBXBuildFile;
+			productRef = 7A0B37CE00CAFE550000001B;
+		};
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -83,6 +104,13 @@
 			remoteGlobalIDString = 5FCEECD82F02AE4500D3CD59;
 			remoteInfo = TraceVPN;
 		};
+		7A0B37CE00CAFE5500000011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5FCEEBF92F0152E400D3CD59;
+			proxyType = 1;
+			remoteGlobalIDString = 7A0B37CE00CAFE5500000002;
+			remoteInfo = TraceLimiterVPN;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -96,6 +124,15 @@
 				5FCEECE42F02AE4600D3CD59 /* TraceVPN.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0B37CE00CAFE550000000E /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (7A0B37CE00CAFE550000000F, );
+			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -112,6 +149,20 @@
 		5FCEEC1A2F0152E600D3CD59 /* TraceUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TraceUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5FCEECD92F02AE4500D3CD59 /* TraceVPN.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TraceVPN.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5FCEECDB2F02AE4500D3CD59 /* NetworkExtension.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NetworkExtension.framework; path = System/Library/Frameworks/NetworkExtension.framework; sourceTree = SDKROOT; };
+		7A0B37CE00CAFE5500000003 /* TraceLimiter.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = TraceLimiter.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		7A0B37CE00CAFE5500000004 /* TraceLimiterVPN.appex */ = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.app-extension";
+			includeInIndex = 0;
+			path = TraceLimiterVPN.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -188,6 +239,24 @@
 				5FCEECE52F02AE4600D3CD59 /* Exceptions for "TraceVPN" folder in "TraceVPN" target */,
 			);
 			path = TraceVPN;
+			sourceTree = "<group>";
+		};
+		7A0B37CE00CAFE5500000005 /* Limiter/App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = "Limiter App";
+			path = "Limiter/App";
+			sourceTree = "<group>";
+		};
+		7A0B37CE00CAFE5500000006 /* Limiter/VPN */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = "Limiter VPN";
+			path = "Limiter/VPN";
+			sourceTree = "<group>";
+		};
+		7A0B37CE00CAFE5500000007 /* Limiter/Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = "Limiter Shared";
+			path = "Limiter/Shared";
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -277,6 +346,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A0B37CE00CAFE550000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0B37CE00CAFE550000000B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (7A0B37CE00CAFE550000001E, 7A0B37CE00CAFE550000001F, 7A0B37CE00CAFE5500000020, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -293,12 +374,17 @@
 				5FCEECDA2F02AE4500D3CD59 /* Frameworks */,
 				5FCEEC022F0152E400D3CD59 /* Products */,
 				5F4B02D32F31783F00DE50A3 /* AppIcon.icon */,
+				7A0B37CE00CAFE5500000005,
+				7A0B37CE00CAFE5500000006,
+				7A0B37CE00CAFE5500000007,
 			);
 			sourceTree = "<group>";
 		};
 		5FCEEC022F0152E400D3CD59 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				7A0B37CE00CAFE5500000003,
+				7A0B37CE00CAFE5500000004,
 				5FCEEC012F0152E400D3CD59 /* Trace.app */,
 				5FCEEC102F0152E600D3CD59 /* TraceTests.xctest */,
 				5F13B002316A9C1100A7E321 /* TraceLogicTests.xctest */,
@@ -500,6 +586,32 @@
 			productReference = 5FCEECD92F02AE4500D3CD59 /* TraceVPN.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		7A0B37CE00CAFE5500000001 /* TraceLimiter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A0B37CE00CAFE5500000013;
+			buildPhases = (7A0B37CE00CAFE5500000008, 7A0B37CE00CAFE550000000A, 7A0B37CE00CAFE550000000C, 7A0B37CE00CAFE550000000E, );
+			buildRules = ();
+			dependencies = (7A0B37CE00CAFE5500000012, );
+			fileSystemSynchronizedGroups = (7A0B37CE00CAFE5500000005, 7A0B37CE00CAFE5500000007, );
+			name = TraceLimiter;
+			packageProductDependencies = ();
+			productName = TraceLimiter;
+			productReference = 7A0B37CE00CAFE5500000003;
+			productType = "com.apple.product-type.application";
+		};
+		7A0B37CE00CAFE5500000002 /* TraceLimiterVPN */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A0B37CE00CAFE5500000014;
+			buildPhases = (7A0B37CE00CAFE5500000009, 7A0B37CE00CAFE550000000B, 7A0B37CE00CAFE550000000D, );
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (7A0B37CE00CAFE5500000006, 7A0B37CE00CAFE5500000007, );
+			name = TraceLimiterVPN;
+			packageProductDependencies = (7A0B37CE00CAFE5500000019, 7A0B37CE00CAFE550000001A, 7A0B37CE00CAFE550000001B, );
+			productName = TraceLimiterVPN;
+			productReference = 7A0B37CE00CAFE5500000004;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -542,6 +654,8 @@
 			mainGroup = 5FCEEBF82F0152E400D3CD59;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				7A0B37CE00CAFE550000001C,
+				7A0B37CE00CAFE550000001D,
 				5F4B07A42F149B1000D9933A /* XCLocalSwiftPackageReference "." */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -549,6 +663,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				7A0B37CE00CAFE5500000001,
+				7A0B37CE00CAFE5500000002,
 				5FCEEC002F0152E400D3CD59 /* Trace */,
 				5FCEEC0F2F0152E600D3CD59 /* TraceTests */,
 				5F13B006316A9C1100A7E321 /* TraceLogicTests */,
@@ -601,6 +717,18 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0B37CE00CAFE550000000C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (7A0B37CE00CAFE5500000010, );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0B37CE00CAFE550000000D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
@@ -670,6 +798,18 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A0B37CE00CAFE5500000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A0B37CE00CAFE5500000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -697,6 +837,11 @@
 			isa = PBXTargetDependency;
 			target = 5FCEECD82F02AE4500D3CD59 /* TraceVPN */;
 			targetProxy = 5FCEECE22F02AE4600D3CD59 /* PBXContainerItemProxy */;
+		};
+		7A0B37CE00CAFE5500000012 /* TraceLimiterVPN */ = {
+			isa = PBXTargetDependency;
+			target = 7A0B37CE00CAFE5500000002;
+			targetProxy = 7A0B37CE00CAFE5500000011;
 		};
 /* End PBXTargetDependency section */
 
@@ -1153,6 +1298,110 @@
 			};
 			name = Release;
 		};
+		7A0B37CE00CAFE5500000015 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Limiter/Signing/NetworkExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DHBV8VQ9LB;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Limiter/Signing/App-Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandaisland.tracelimiter;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = NO;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7A0B37CE00CAFE5500000016 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Limiter/Signing/NetworkExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DHBV8VQ9LB;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Limiter/Signing/App-Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandaisland.tracelimiter;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "$(TRACE_APP_PROFILE)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = NO;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		7A0B37CE00CAFE5500000017 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Limiter/Signing/NetworkExtension.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DHBV8VQ9LB;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Limiter/Signing/VPN-Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandaisland.tracelimiter.vpn;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		7A0B37CE00CAFE5500000018 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Limiter/Signing/NetworkExtension.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Distribution";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DHBV8VQ9LB;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Limiter/Signing/VPN-Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pandaisland.tracelimiter.vpn;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "$(TRACE_VPN_PROFILE)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1219,6 +1468,18 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		7A0B37CE00CAFE5500000013 /* Build configuration list for TraceLimiter */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (7A0B37CE00CAFE5500000015, 7A0B37CE00CAFE5500000016, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A0B37CE00CAFE5500000014 /* Build configuration list for TraceLimiterVPN */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (7A0B37CE00CAFE5500000017, 7A0B37CE00CAFE5500000018, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -1227,6 +1488,19 @@
 			relativePath = .;
 		};
 /* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7A0B37CE00CAFE550000001C /* swift-nio */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-nio.git";
+			requirement = {kind = exactVersion; version = 2.95.0; };
+		};
+		7A0B37CE00CAFE550000001D /* swift-nio-transport-services */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-nio-transport-services.git";
+			requirement = {kind = exactVersion; version = 1.26.0; };
+		};
+/* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		5F13A8A7316A2B7800A7E321 /* TraceVPNKit */ = {
@@ -1304,6 +1578,20 @@
 		5F4B07D32F149D0000D9933A /* TraceCompression */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = TraceCompression;
+		};
+		7A0B37CE00CAFE5500000019 /* LimiterHevEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = LimiterHevEngine;
+		};
+		7A0B37CE00CAFE550000001A /* NIOCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A0B37CE00CAFE550000001C;
+			productName = NIOCore;
+		};
+		7A0B37CE00CAFE550000001B /* NIOTransportServices */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7A0B37CE00CAFE550000001D;
+			productName = NIOTransportServices;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

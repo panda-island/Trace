@@ -1,4 +1,16 @@
-# Trace
+# Trace Limiter
+
+Trace Limiter 是 iPhone 的本機 LTE 頻寬限制工具。開啟自動限速後，iOS 的 VPN 隨選連線負責背景啟動，VPN 擴充套件依目前數據門號的無線電類型判斷是否限速。4G LTE 預設下載與上傳各 5 Mbps，可分別調整。5G 維持原有頻寬，Wi‑Fi 會由 iOS 停用隨選 VPN。
+
+使用 Xcode 26 開啟 `Trace.xcodeproj`，選擇 `TraceLimiter` scheme。App 最低支援 iOS 17，並在 iOS 26 使用原生 Liquid Glass。執行前請用 `git submodule update --init --recursive ThirdParty/hev-socks5-tunnel` 取回本機轉送引擎。
+
+`Trace Limiter Internal TestFlight` 工作流程會簽署主 App 和 VPN 擴充套件，並上傳內部測試版。工作流程需要 App Store Connect 的 Trace Limiter 記錄，以及 `trace-testflight` 環境裡的簽署和 API Secrets。
+
+VPN 只在裝置內轉送 TCP/UDP，無需遠端 VPN、HTTPS 解密、憑證安裝或流量紀錄。限速以經 VPN 的 IP 封包計算，與電信業者的實際傳輸量可能不同。LTE、5G、Wi‑Fi、雙 SIM 和背景切換請用實機驗證。
+
+## 原始 Trace 專案
+
+下方保留上游除錯工具的說明，原有開發方案是 `Trace`。
 
 An iOS network debugger for capturing and inspecting HTTP(S), HTTP/2, WebSocket, SSE, DNS, UDP, and QUIC/HTTP3 traffic directly on-device.
 

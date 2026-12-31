@@ -1,0 +1,31 @@
+name: Trace Limiter Build and Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out Trace's forwarding engine
+        run: git submodule update --init --recursive ThirdParty/hev-socks5-tunnel
+      - name: Check LTE policy and pacing
+        run: |
+          swiftc Limiter/Shared/LimiterSettings.swift Limiter/VPN/PacketPacer.swift Limiter/Tests/PolicyTests.swift -o "$RUNNER_TEMP/trace-policy-tests"
+          "$RUNNER_TEMP/trace-policy-tests"
+      - name: Build app and extension for iOS
+        run: |
+          xcodebuild -project Trace.xcodeproj -scheme TraceLimiter \
+            -configuration Release -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO build
