@@ -19,6 +19,7 @@ final class TunnelBridge: @unchecked Sendable {
     private var timer: DispatchSourceTimer?
     private var workerStarted = false
     private var stopped = false
+    private var downloadContinuationPending = false
     private var upload = PacketPacer()
     private var download = PacketPacer()
     private var inputBuffer = [UInt8](repeating: 0, count: mtu + 4)
@@ -180,7 +181,14 @@ final class TunnelBridge: @unchecked Sendable {
         let ready = download.submit(batch, now: DispatchTime.now().uptimeNanoseconds)
         writeToDevice(ready)
         scheduleWakeup()
-        if !drained { queue.async { [weak self] in self?.readDownload() } }
+        if !drained, !downloadContinuationPending {
+            downloadContinuationPending = true
+            queue.async { [weak self] in
+                guard let self else { return }
+                self.downloadContinuationPending = false
+                self.readDownload()
+            }
+        }
     }
 
     private func writeToEngine(_ packets: [TunnelPacket]) {
