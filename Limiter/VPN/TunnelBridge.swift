@@ -40,7 +40,14 @@ final class TunnelBridge: @unchecked Sendable {
         guard socketpair(AF_UNIX, SOCK_DGRAM, 0, &sockets) == 0 else { throw TunnelError.bridgeUnavailable }
         let engineSocket = sockets[0]
         let bridgeSocket = sockets[1]
-        let flags = fcntl(bridgeSocket, F_GETFL)
+        for descriptor in sockets {
+            // Hold a paced burst without growing the in-memory packet queues.
+            var bufferSize: Int32 = 256 * 1024
+            let length = socklen_t(MemoryLayout<Int32>.size)
+            _ = setsockopt(descriptor, SOL_SOCKET, SO_SNDBUF, &bufferSize, length)
+            _ = setsockopt(descriptor, SOL_SOCKET, SO_RCVBUF, &bufferSize, length)
+        }
+        let flags = fcntl(bridgeSocket, F_GETFL, 0)
         guard flags >= 0, fcntl(bridgeSocket, F_SETFL, flags | O_NONBLOCK) == 0 else {
             close(engineSocket)
             close(bridgeSocket)
@@ -159,9 +166,13 @@ final class TunnelBridge: @unchecked Sendable {
         var batch: [TunnelPacket] = []
         batch.reserveCapacity(64)
         // Yield between batches when the stack is draining at full speed.
+        var drained = false
         for _ in 0 ..< 64 {
             let count = inputBuffer.withUnsafeMutableBytes { read(socket, $0.baseAddress, $0.count) }
-            guard count > 4 else { break }
+            guard count > 4 else {
+                drained = true
+                break
+            }
             let family = inputBuffer.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self).bigEndian }
             guard family == UInt32(AF_INET) || family == UInt32(AF_INET6) else { continue }
             batch.append(TunnelPacket(payload: Data(inputBuffer[4 ..< count]), addressFamily: Int32(family)))
@@ -169,6 +180,7 @@ final class TunnelBridge: @unchecked Sendable {
         let ready = download.submit(batch, now: DispatchTime.now().uptimeNanoseconds)
         writeToDevice(ready)
         scheduleWakeup()
+        if !drained { queue.async { [weak self] in self?.readDownload() } }
     }
 
     private func writeToEngine(_ packets: [TunnelPacket]) {
@@ -204,8 +216,8 @@ final class TunnelBridge: @unchecked Sendable {
     private var scheduledWakeup: DispatchTime = .distantFuture
 
     private func scheduleWakeup() {
-        let delays = [upload.nextWakeup(), download.nextWakeup()].compactMap { $0 }
-        guard let delay = delays.min() else {
+        let delay = min(upload.nextWakeup() ?? Int.max, download.nextWakeup() ?? Int.max)
+        guard delay != Int.max else {
             if scheduledWakeup != .distantFuture {
                 timer?.schedule(deadline: .distantFuture)
                 scheduledWakeup = .distantFuture
