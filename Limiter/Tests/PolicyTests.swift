@@ -3,6 +3,7 @@ import Foundation
 @main
 enum PolicyTests {
     static func main() {
+        verifyAutomaticLimiterPreferences()
         let defaults = LimiterSettings(configuration: nil)
         precondition(defaults.download == 5 && defaults.upload == 5)
         precondition(LimiterSettings(configuration: ["downloadMbps": Double.infinity]) == defaults)
@@ -42,5 +43,32 @@ enum PolicyTests {
         precondition(slow.drain(now: 79_000_000).isEmpty)
         precondition(slow.drain(now: 80_000_000).count == 1)
         print("Trace Limiter policy and pacing checks passed.")
+    }
+
+    private static func verifyAutomaticLimiterPreferences() {
+        let suite = "TraceLimiter.PolicyTests.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else { preconditionFailure("Could not open test preferences") }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let fresh = AutomaticLimiterPreferences(defaults: defaults)
+        precondition(fresh.isEnabled)
+        precondition(fresh.shouldInstallVPN(userInitiated: false))
+        precondition(fresh.shouldUpdateVPN(isEnabled: true, isOnDemandEnabled: false))
+        precondition(fresh.shouldUpdateVPN(isEnabled: false, isOnDemandEnabled: true))
+        precondition(!fresh.shouldUpdateVPN(isEnabled: true, isOnDemandEnabled: true))
+
+        fresh.hasAttemptedVPNSetup = true
+        guard let reopenedDefaults = UserDefaults(suiteName: suite) else { preconditionFailure("Could not reopen test preferences") }
+        let reopened = AutomaticLimiterPreferences(defaults: reopenedDefaults)
+        precondition(reopened.isEnabled)
+        precondition(!reopened.shouldInstallVPN(userInitiated: false))
+        precondition(reopened.shouldInstallVPN(userInitiated: true))
+
+        fresh.isEnabled = false
+        precondition(!reopened.isEnabled)
+        precondition(!reopened.shouldInstallVPN(userInitiated: true))
+        precondition(reopened.shouldUpdateVPN(isEnabled: true, isOnDemandEnabled: true))
+        precondition(!reopened.shouldUpdateVPN(isEnabled: false, isOnDemandEnabled: false))
+        reopened.isEnabled = true
+        precondition(fresh.isEnabled)
     }
 }

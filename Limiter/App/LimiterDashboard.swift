@@ -31,8 +31,8 @@ struct LimiterDashboard: View {
             .navigationTitle("Trace Limiter")
         }
         .tint(accent)
-        .task(id: phase) {
-            if phase == .active { await controller.activate() }
+        .onChange(of: phase, initial: true) { _, phase in
+            if phase == .active { controller.activate() }
             if phase == .background { controller.pauseNetworkDisplay() }
         }
         .sheet(isPresented: $editingRates) { RateEditor(controller: controller) }
@@ -58,6 +58,12 @@ struct LimiterDashboard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             activationButton
+            if controller.enabled, !controller.onDemandConfigured, !controller.busy {
+                Button("重新設定 VPN") {
+                    Task { await controller.retryVPNSetup() }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -103,11 +109,15 @@ struct LimiterDashboard: View {
     }
 
     private var statusTitle: String {
+        if !controller.enabled, controller.onDemandConfigured { return "正在關閉自動限速" }
         guard controller.enabled else { return "自動限速已關閉" }
+        guard controller.onDemandConfigured else {
+            return controller.busy ? "正在設定 VPN" : "等待 VPN 設定"
+        }
         switch controller.network {
         case .lte where controller.status == .connected: return "LTE 限速中"
         case .lte: return "等待 VPN 連線"
-        case .wifi, .fiveG, .other, .otherCellular: return "目前不限速"
+        case .wifi, .fiveG, .other, .otherCellular: return "自動限速待命"
         case .offline: return "等待網路連線"
         case .waiting, .unidentifiedCellular: return "正在確認網路類型"
         }
@@ -115,9 +125,10 @@ struct LimiterDashboard: View {
 
     private var statusDetail: String {
         if !controller.enabled { return "開啟後，Trace Limiter 會在背景偵測 4G LTE 並套用頻寬上限。" }
+        if !controller.onDemandConfigured { return "請允許 iOS 加入本機 VPN 設定，讓自動限速能在背景運作。" }
         switch controller.network {
-        case .wifi: return "Wi‑Fi 使用一般連線。"
-        case .fiveG: return "5G 流量使用原有頻寬。"
+        case .wifi: return "Wi‑Fi 目前不限速。切回 4G LTE 時會自動限速。"
+        case .fiveG: return "5G 目前不限速。切回 4G LTE 時會自動限速。"
         case .unidentifiedCellular: return "iOS 尚未提供目前數據門號的網路類型。"
         default: return "頻寬上限只會在偵測到 4G LTE 時生效。"
         }

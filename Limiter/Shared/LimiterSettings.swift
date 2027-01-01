@@ -1,5 +1,27 @@
 import Foundation
 
+struct AutomaticLimiterPreferences {
+    var defaults: UserDefaults = .standard
+
+    var isEnabled: Bool {
+        get { defaults.object(forKey: "automaticLimiterEnabled") as? Bool ?? true }
+        nonmutating set { defaults.set(newValue, forKey: "automaticLimiterEnabled") }
+    }
+
+    var hasAttemptedVPNSetup: Bool {
+        get { defaults.bool(forKey: "automaticLimiterVPNSetupAttempted") }
+        nonmutating set { defaults.set(newValue, forKey: "automaticLimiterVPNSetupAttempted") }
+    }
+
+    func shouldInstallVPN(userInitiated: Bool) -> Bool {
+        isEnabled && (userInitiated || !hasAttemptedVPNSetup)
+    }
+
+    func shouldUpdateVPN(isEnabled: Bool, isOnDemandEnabled: Bool) -> Bool {
+        isEnabled != self.isEnabled || isOnDemandEnabled != self.isEnabled
+    }
+}
+
 struct LimiterSettings: Codable, Equatable, Sendable {
     static let defaults = LimiterSettings(download: 5, upload: 5)
     static let allowedMbps = 0.1 ... 1000.0
@@ -31,6 +53,13 @@ struct LimiterSettings: Codable, Equatable, Sendable {
 
 enum AccessNetwork: String, Codable, Sendable {
     case waiting, offline, wifi, lte, fiveG, otherCellular, unidentifiedCellular, other
+
+    var usesCellular: Bool {
+        switch self {
+        case .lte, .fiveG, .otherCellular, .unidentifiedCellular: true
+        default: false
+        }
+    }
 
     static func cellular(dataService: String?, technologies: [String: String], lte: String, fiveG: Set<String>) -> Self {
         let activeTechnology: String?
