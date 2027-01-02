@@ -1,3 +1,4 @@
+import Combine
 import NetworkExtension
 import SwiftUI
 
@@ -35,6 +36,13 @@ struct LimiterDashboard: View {
             if phase == .active { controller.activate() }
             if phase == .background { controller.pauseNetworkDisplay() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .NEVPNStatusDidChange).receive(on: DispatchQueue.main)) { _ in
+            controller.readVPNStatus()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NEVPNConfigurationChange).receive(on: DispatchQueue.main)) { _ in
+            guard phase == .active else { return }
+            Task { await controller.reloadVPN() }
+        }
         .sheet(isPresented: $editingRates) { RateEditor(controller: controller) }
         .alert("Trace Limiter", isPresented: Binding(
             get: { controller.errorMessage != nil },
@@ -58,12 +66,6 @@ struct LimiterDashboard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             activationButton
-            if controller.enabled, !controller.onDemandConfigured, !controller.busy {
-                Button("重新設定 VPN") {
-                    Task { await controller.retryVPNSetup() }
-                }
-                .frame(maxWidth: .infinity)
-            }
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -71,14 +73,16 @@ struct LimiterDashboard: View {
     }
 
     @ViewBuilder private var activationButton: some View {
+        let action = VPNConnectionAction(status: controller.status)
         let button = Button {
-            Task { await controller.setEnabled(!controller.enabled) }
+            guard let action else { return }
+            Task { await controller.setConnection(action) }
         } label: {
-            Label(controller.enabled ? "關閉自動限速" : "開啟自動限速", systemImage: "power")
+            Label(connectionButtonTitle(action), systemImage: "power")
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
         }
-        .disabled(controller.busy)
+        .disabled(controller.busy || action == nil)
         .controlSize(.large)
         if #available(iOS 26, *) {
             button.buttonStyle(.glassProminent)
@@ -109,26 +113,36 @@ struct LimiterDashboard: View {
     }
 
     private var statusTitle: String {
-        if !controller.enabled, controller.onDemandConfigured { return "正在關閉自動限速" }
-        guard controller.enabled else { return "自動限速已關閉" }
-        guard controller.onDemandConfigured else {
-            return controller.busy ? "正在設定 VPN" : "等待 VPN 設定"
+        if !controller.hasLoadedVPN, controller.busy { return "正在讀取 VPN 狀態" }
+        switch controller.status {
+        case .invalid, .disconnected: return "VPN 未連線"
+        case .connecting: return "VPN 連線中"
+        case .connected: return "VPN 已連線"
+        case .reasserting: return "VPN 重新連線中"
+        case .disconnecting: return "VPN 中斷中"
+        @unknown default: return "VPN 狀態未知"
         }
-        switch controller.network {
-        case .lte where controller.status == .connected: return "LTE 限速中"
-        case .lte: return "等待 VPN 連線"
-        case .wifi, .fiveG, .other, .otherCellular: return "自動限速待命"
-        case .offline: return "等待網路連線"
-        case .waiting, .unidentifiedCellular: return "正在確認網路類型"
+    }
+
+    private func connectionButtonTitle(_ action: VPNConnectionAction?) -> String {
+        switch action {
+        case .connect: "連線 VPN"
+        case .disconnect: "中斷 VPN"
+        case nil: "等待 VPN 狀態"
         }
     }
 
     private var statusDetail: String {
-        if !controller.enabled { return "開啟後，Trace Limiter 會在背景偵測 4G LTE 並套用頻寬上限。" }
-        if !controller.onDemandConfigured { return "請允許 iOS 加入本機 VPN 設定，讓自動限速能在背景運作。" }
+        if !controller.hasVPNProfile {
+            return "首次連線時，請允許 iOS 加入 VPN 設定。"
+        }
+        guard controller.status == .connected else {
+            return "可在這裡連線，也可用「捷徑」控制 Trace Limiter。"
+        }
         switch controller.network {
-        case .wifi: return "Wi‑Fi 目前不限速。切回 4G LTE 時會自動限速。"
-        case .fiveG: return "5G 目前不限速。切回 4G LTE 時會自動限速。"
+        case .wifi: return "Wi‑Fi 目前不限速。"
+        case .fiveG: return "5G 目前不限速。"
+        case .lte: return "4G LTE 套用下方的頻寬上限。"
         case .unidentifiedCellular: return "iOS 尚未提供目前數據門號的網路類型。"
         default: return "頻寬上限只會在偵測到 4G LTE 時生效。"
         }

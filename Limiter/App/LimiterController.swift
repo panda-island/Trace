@@ -4,35 +4,22 @@ import SwiftUI
 
 @MainActor
 final class LimiterController: ObservableObject {
-    @Published private(set) var enabled: Bool
-    @Published private(set) var onDemandConfigured = false
     @Published private(set) var status: NEVPNStatus = .invalid
+    @Published private(set) var hasLoadedVPN = false
+    @Published private(set) var hasVPNProfile = false
     @Published private(set) var network: AccessNetwork = .waiting
     @Published private(set) var rates = LimiterSettings.defaults
     @Published private(set) var busy = false
     @Published var errorMessage: String?
 
-    private let preferences: AutomaticLimiterPreferences
     private var manager: NETunnelProviderManager?
-    private var observation: (any NSObjectProtocol)?
     private var networkMonitor: AccessNetworkMonitor?
     private var networkMonitorID: UUID?
     private let networkQueue = DispatchQueue(label: "trace-limiter.app-network", qos: .utility)
 
     private var providerID: String { (Bundle.main.bundleIdentifier ?? "com.pandaisland.tracelimiter") + ".vpn" }
 
-    init() {
-        let preferences = AutomaticLimiterPreferences()
-        self.preferences = preferences
-        _enabled = Published(initialValue: preferences.isEnabled)
-    }
-
     func activate() {
-        if observation == nil {
-            observation = NotificationCenter.default.addObserver(forName: .NEVPNStatusDidChange, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.readVPNStatus() }
-            }
-        }
         if networkMonitor == nil {
             let monitorID = UUID()
             networkMonitorID = monitorID
@@ -40,14 +27,13 @@ final class LimiterController: ObservableObject {
                 Task { @MainActor in
                     guard let self, self.networkMonitorID == monitorID else { return }
                     self.network = network
-                    if !self.busy { self.connectOnCellular() }
                 }
             }
             networkMonitor = monitor
             networkQueue.async { monitor.start() }
         }
-        // The system permission prompt can change the scene phase while VPN preferences are saving.
-        Task { await synchronizeVPN(userInitiated: false) }
+        readVPNStatus()
+        Task { await reloadVPN(migrateLegacyProfile: true) }
     }
 
     func pauseNetworkDisplay() {
@@ -58,59 +44,91 @@ final class LimiterController: ObservableObject {
         networkQueue.async { monitor.stop() }
     }
 
-    func setEnabled(_ value: Bool) async {
-        guard !busy else { return }
-        preferences.isEnabled = value
-        enabled = value
-        await synchronizeVPN(userInitiated: value)
+    func readVPNStatus() {
+        status = manager?.connection.status ?? .invalid
     }
 
-    func retryVPNSetup() async {
-        await synchronizeVPN(userInitiated: true)
-    }
-
-    private func synchronizeVPN(userInitiated: Bool) async {
+    func reloadVPN(migrateLegacyProfile: Bool = false) async {
         guard !busy else { return }
         busy = true
         defer { busy = false }
-        let mayInstallVPN = preferences.shouldInstallVPN(userInitiated: userInitiated)
+        do {
+            try await reload()
+            guard migrateLegacyProfile else { return }
+            do {
+                try await migrateProfileIfNeeded()
+            } catch let error as NEVPNError where error.code == .configurationStale {
+                try await reload()
+                try await migrateProfileIfNeeded()
+            }
+        } catch {
+            report(error)
+        }
+    }
+
+    func setConnection(_ action: VPNConnectionAction) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
         do {
             do {
-                try await applyVPNPreference(mayInstallVPN: mayInstallVPN)
+                try await applyConnectionAction(action)
             } catch let error as NEVPNError where error.code == .configurationStale {
-                try await applyVPNPreference(mayInstallVPN: mayInstallVPN)
+                try await applyConnectionAction(action)
             }
-            connectOnCellular()
         } catch {
             try? await reload()
             report(error)
         }
     }
 
-    private func applyVPNPreference(mayInstallVPN: Bool) async throws {
+    private func applyConnectionAction(_ action: VPNConnectionAction) async throws {
         try await reload()
-        if let manager {
-            if preferences.shouldUpdateVPN(isEnabled: manager.isEnabled, isOnDemandEnabled: manager.isOnDemandEnabled) {
-                try await store(manager, enabled: enabled, rates: rates)
+        try await migrateProfileIfNeeded()
+        guard VPNConnectionAction(status: status) == action else { return }
+        switch action {
+        case .connect:
+            let manager = try await managerReadyToConnect()
+            if VPNConnectionAction(status: manager.connection.status) == .connect {
+                try manager.connection.startVPNTunnel()
             }
-            if !enabled, [.connecting, .connected, .reasserting].contains(manager.connection.status) {
-                manager.connection.stopVPNTunnel()
-                readVPNStatus()
-            }
-        } else if mayInstallVPN {
-            let newManager = NETunnelProviderManager()
-            try await newManager.loadFromPreferences()
-            preferences.hasAttemptedVPNSetup = true
-            try await store(newManager, enabled: true, rates: rates)
+        case .disconnect:
+            manager?.connection.stopVPNTunnel()
         }
+        readVPNStatus()
     }
 
-    private func connectOnCellular() {
-        guard enabled, onDemandConfigured, network.usesCellular, let manager,
-              manager.connection.status == .disconnected else { return }
-        // The foreground can connect immediately. iOS handles subsequent On Demand connections.
-        do { try manager.connection.startVPNTunnel() } catch { report(error) }
-        readVPNStatus()
+    private func managerReadyToConnect() async throws -> NETunnelProviderManager {
+        if let manager {
+            if !manager.isEnabled {
+                manager.isEnabled = true
+                try await saveAndReload(manager)
+            }
+            return manager
+        }
+
+        let manager = NETunnelProviderManager()
+        try await manager.loadFromPreferences()
+        let configuration = NETunnelProviderProtocol()
+        configuration.providerBundleIdentifier = providerID
+        configuration.serverAddress = "Trace Limiter（本機）"
+        configuration.providerConfiguration = rates.configuration
+        configuration.disconnectOnSleep = false
+        manager.localizedDescription = "Trace Limiter"
+        manager.protocolConfiguration = configuration
+        manager.isEnabled = true
+        try await saveAndReload(manager)
+        return manager
+    }
+
+    private func migrateProfileIfNeeded() async throws {
+        guard let manager, manager.isOnDemandEnabled || !(manager.onDemandRules ?? []).isEmpty else { return }
+
+        // Update the existing profile in place so iOS Shortcuts retains its VPN selection.
+        manager.isOnDemandEnabled = false
+        manager.onDemandRules = nil
+        manager.isEnabled = true
+        try await saveAndReload(manager)
     }
 
     func saveRates(_ updated: LimiterSettings) async -> Bool {
@@ -122,9 +140,7 @@ final class LimiterController: ObservableObject {
             if let manager, let configuration = manager.protocolConfiguration as? NETunnelProviderProtocol {
                 configuration.providerConfiguration = updated.configuration
                 manager.protocolConfiguration = configuration
-                try await manager.saveToPreferences()
-                try await manager.loadFromPreferences()
-                refresh(using: manager)
+                try await saveAndReload(manager)
                 if let session = manager.connection as? NETunnelProviderSession, session.status == .connected {
                     let message = try JSONEncoder().encode(LimiterCommand.setRates(updated))
                     do {
@@ -149,28 +165,10 @@ final class LimiterController: ObservableObject {
         }
     }
 
-    private func store(_ manager: NETunnelProviderManager, enabled: Bool, rates: LimiterSettings) async throws {
-        let configuration = NETunnelProviderProtocol()
-        configuration.providerBundleIdentifier = providerID
-        configuration.serverAddress = "Trace Limiter（本機）"
-        configuration.providerConfiguration = rates.configuration
-        configuration.disconnectOnSleep = false
-        manager.localizedDescription = "Trace Limiter"
-        manager.protocolConfiguration = configuration
-
-        let wifi = NEOnDemandRuleDisconnect()
-        wifi.interfaceTypeMatch = .wiFi
-        let cellular = NEOnDemandRuleConnect()
-        cellular.interfaceTypeMatch = .cellular
-        manager.onDemandRules = [wifi, cellular, NEOnDemandRuleDisconnect()]
-        manager.isOnDemandEnabled = enabled
-        manager.isEnabled = enabled
+    private func saveAndReload(_ manager: NETunnelProviderManager) async throws {
         try await manager.saveToPreferences()
         try await manager.loadFromPreferences()
         refresh(using: manager)
-        guard manager.isEnabled == enabled, manager.isOnDemandEnabled == enabled else {
-            throw VPNPreferencesError.settingsNotApplied
-        }
     }
 
     private func reload() async throws {
@@ -181,18 +179,14 @@ final class LimiterController: ObservableObject {
 
     private func refresh(using manager: NETunnelProviderManager?) {
         self.manager = manager
-        onDemandConfigured = manager?.isEnabled == true && manager?.isOnDemandEnabled == true
+        hasVPNProfile = manager != nil
         if let manager {
-            preferences.hasAttemptedVPNSetup = true
             rates = LimiterSettings(configuration: (manager.protocolConfiguration as? NETunnelProviderProtocol)?.providerConfiguration)
         } else {
             rates = LimiterSettings(configuration: UserDefaults.standard.dictionaryRepresentation())
         }
         readVPNStatus()
-    }
-
-    private func readVPNStatus() {
-        status = manager?.connection.status ?? .invalid
+        hasLoadedVPN = true
     }
 
     private func report(_ error: Error) {
@@ -202,10 +196,4 @@ final class LimiterController: ObservableObject {
     private func reportDeferredRates() {
         errorMessage = "已儲存頻寬。VPN 下次連線時會套用設定。"
     }
-}
-
-private enum VPNPreferencesError: LocalizedError {
-    case settingsNotApplied
-
-    var errorDescription: String? { "iOS 尚未套用自動限速的 VPN 設定。" }
 }

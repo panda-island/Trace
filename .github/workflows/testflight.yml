@@ -26,7 +26,7 @@ jobs:
         run: git submodule update --init --recursive ThirdParty/hev-socks5-tunnel
       - name: Check LTE policy and pacing
         run: |
-          swiftc Limiter/Shared/LimiterSettings.swift Limiter/VPN/PacketPacer.swift Limiter/Tests/PolicyTests.swift -o "$RUNNER_TEMP/trace-policy-tests"
+          swiftc Limiter/App/VPNConnectionAction.swift Limiter/Shared/LimiterSettings.swift Limiter/VPN/PacketPacer.swift Limiter/Tests/PolicyTests.swift -o "$RUNNER_TEMP/trace-policy-tests"
           "$RUNNER_TEMP/trace-policy-tests"
       - name: Prepare Apple signing
         env:
